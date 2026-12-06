@@ -32,7 +32,7 @@ const CreateJob: React.FC<CreateJobProps> = ({
     }));
   };
 
-  const onSliderChange = (value: [number, number]) => {
+  const onSliderChange = (value: number[]) => {
     setJobFormData((prevData) => ({
       ...prevData,
       salaryRange: { min: value[0] * 100000, max: value[1] * 100000 }
