@@ -13,5 +13,7 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts
         working-directory: server
+      - run: npm audit --audit-level=high
+        working-directory: server
       - run: npm run test:security
         working-directory: server
