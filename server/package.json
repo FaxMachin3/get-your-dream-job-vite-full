@@ -8,7 +8,8 @@
   "scripts": {
     "build": "rimraf ./dist && tsc",
     "start": "node dist/server.js",
-    "dev": "concurrently \"tsc --watch\" \"nodemon -q dist/server.js\""
+    "dev": "concurrently \"tsc --watch\" \"nodemon -q dist/server.js\"",
+    "test:security": "npm run build && node --test tests/*.test.mjs"
   },
   "keywords": [],
   "license": "ISC",

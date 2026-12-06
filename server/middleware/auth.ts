@@ -1,4 +1,4 @@
-import { verify } from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
 import { NextFunction, Request, Response } from 'express';
 
 /**
@@ -17,7 +17,7 @@ export default function (req: Request, res: Response, next: NextFunction) {
 
   // verify token
   try {
-    const decoded = verify(token, process.env.JWT_SECRET ?? '');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET ?? '');
     (req as any).user = (decoded as any).user;
     next();
   } catch (error: any) {
@@ -27,3 +27,4 @@ export default function (req: Request, res: Response, next: NextFunction) {
     });
   }
 }
+

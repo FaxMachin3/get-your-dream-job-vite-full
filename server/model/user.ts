@@ -27,7 +27,8 @@ const UserSchema = new Schema<IUser>({
   },
   password: {
     type: String,
-    required: true
+    required: true,
+    select: false
   },
   userDetails: {
     type: UserDetails,
@@ -38,3 +39,4 @@ const UserSchema = new Schema<IUser>({
 UserSchema.index({ email: 1 }, { unique: true });
 
 export default model<IUser>('users', UserSchema);
+

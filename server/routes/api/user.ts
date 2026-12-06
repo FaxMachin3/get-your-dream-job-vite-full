@@ -9,6 +9,8 @@ import Job from '../../model/job.js';
 import auth from '../../middleware/auth.js';
 import { USER_TYPE } from '../../types/common-types.js'; // Todo: check we weren't able to use shortcut
 
+import { profileFields, publicUser } from '../../security/profile.js';
+
 const router = express.Router();
 
 /**
@@ -19,12 +21,12 @@ const router = express.Router();
 router.post(
   '/',
   [
-    body('name', 'Name is required').not().isEmpty(),
+    body('name', 'Name is required').isString().bail().trim().isLength({ min: 1, max: 200 }),
     body('email', 'Please include a valid email').isEmail(),
     body(
       'password',
       'Please enter a password with 6 or more characters'
-    ).isLength({
+    ).isString().bail().custom(value => Buffer.byteLength(value, 'utf8') <= 72).isLength({
       min: 6,
       max: 45
     })
@@ -49,12 +51,16 @@ router.post(
         });
       }
 
-      // get user's gravatar
+      let safeDetails;
+      try { safeDetails = profileFields(userDetails, true); }
+      catch { return res.status(400).json({ error: 'Invalid user details or account type.' }); }
+
+      // Only allow public registration roles and editable profile fields.
       const user = new User({
         name,
         email,
         password,
-        userDetails
+        userDetails: safeDetails
       });
 
       // encrypt password
@@ -104,7 +110,7 @@ router.put(
   '/update',
   [
     auth,
-    body('name', 'Name is required').not().isEmpty(),
+    body('name', 'Name is required').isString().bail().trim().isLength({ min: 1, max: 200 }),
     body('email', 'Please include a valid email').isEmail()
     // TODO body('userDetails', 'Please include a valid user details'),
   ],
@@ -116,23 +122,28 @@ router.put(
     }
 
     try {
-      if (req.body.password) {
-        if (req.body.password.length < 6) {
-          return res.status(400).json({
-            errors: 'Please enter a password with 6 or more characters'
-          });
+      const updates: Record<string, unknown> = { name: req.body.name, email: req.body.email };
+      try {
+        for (const [key, value] of Object.entries(profileFields(req.body.userDetails ?? {}))) {
+          updates[`userDetails.${key}`] = value;
         }
-
-        const salt = await bcrypt.genSalt(10);
-        req.body.password = await bcrypt.hash(req.body.password, salt);
+      } catch {
+        return res.status(400).json({ error: 'Invalid profile details.' });
       }
-
+      if (req.body.password !== undefined && req.body.password !== '') {
+        if (typeof req.body.password !== 'string' || req.body.password.length < 6 ||
+            Buffer.byteLength(req.body.password, 'utf8') > 72) {
+          return res.status(400).json({ error: 'Password must contain at least 6 characters and at most 72 UTF-8 bytes.' });
+        }
+        updates.password = await bcrypt.hash(req.body.password, 10);
+      }
       const updatedUser = await User.findByIdAndUpdate(
         (req as any).user.id,
-        req.body
-      );
-
-      res.status(200).json(updatedUser);
+        { $set: updates },
+        { new: true, runValidators: true }
+      ).select('-password');
+      if (!updatedUser) return res.status(404).json({ error: 'User not found.' });
+      res.status(200).json(publicUser(updatedUser));
     } catch (error: any) {
       console.error(error.message);
       res.status(500).json({
@@ -245,3 +256,4 @@ router.post('/all', [auth], async (req: Request, res: Response) => {
 });
 
 export default router;
+

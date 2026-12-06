@@ -45,7 +45,7 @@ router.post(
     const { email, password } = req.body;
 
     try {
-      let user = await User.findOne({ email });
+      let user = await User.findOne({ email }).select('+password');
 
       // check if email already exists
       if (!user) {
@@ -94,3 +94,4 @@ router.post(
 );
 
 export default router;
+
